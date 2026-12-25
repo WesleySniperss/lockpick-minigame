@@ -22,7 +22,7 @@ import { Sfx } from './Sfx.mjs';
 const W = 520, H = 440, CX = 260, CY = 222;
 const FR = 172, RIM_OUT = 200;                     // the mirror's radius, and the rim round it
 const THREAD = '#cfd3da', CALL = '#fff0cc';   // silver threads, an ivory call
-const BANDS = 6;                                   // a thread drawn in six widths, thick at its knot
+const BANDS = 14;                                  // a thread drawn in this many widths, thick at its knot
 const UNRAVEL = 1.2;                               // seconds an undone knot's threads take to fall away
 const fx = x => CX + x * FR, fy = y => CY + y * FR;
 const band = i => Math.min(BANDS - 1, Math.floor(i * BANDS / SAMPLES));
@@ -53,7 +53,7 @@ export class EchoApp extends MiniGameApp {
   }
 
   hintHTML() {
-    return '<strong>Click</strong> to call into the dark'
+    return '<strong>Click</strong> to call'
       + ' &middot; <span class="lpm-hint-silver">threads</span> thicken toward their <span class="lpm-hint-gold">knot</span>'
       + ' &middot; click the knot to undo it';
   }
@@ -123,7 +123,7 @@ export class EchoApp extends MiniGameApp {
   settled(n) { const c = this.game.calls[n]; return !!c && this.game.t >= c.t + RING_TIME + GLINT; }
 
   /**
-   * The thread segments seen so far whose glint is over, in the six widths, as
+   * The thread segments seen so far whose glint is over, in their widths, as
    * a layer: rebuilt only when a call settles or a knot comes undone or ties
    * again. Calls already made stay marked with a faint ring.
    */
@@ -144,7 +144,7 @@ export class EchoApp extends MiniGameApp {
         for (let i = 0; i < th.length - 1; i++) if (by[i] >= 0 && this.settled(by[i])) bands[band(i)].push(th[i], th[i + 1]);
       });
     });
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'butt';                              // round ends lie over each other where stretches meet, as a row of bright beads
     bands.forEach((segs, b) => {
       if (!segs.length) return;
       const path = () => { ctx.beginPath(); for (let j = 0; j < segs.length; j += 2) { ctx.moveTo(fx(segs[j].x), fy(segs[j].y)); ctx.lineTo(fx(segs[j + 1].x), fy(segs[j + 1].y)); } };
@@ -176,7 +176,7 @@ export class EchoApp extends MiniGameApp {
       });
     });
     ctx.save();
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'butt';
     ctx.globalCompositeOperation = 'lighter';
     live.forEach((segs, b) => {
       if (!segs.length) return;
@@ -273,7 +273,7 @@ export class EchoApp extends MiniGameApp {
       }
     };
     if (u !== null) {
-      // undone: a burst, then the loops lie apart in gold while a violet seam closes round them
+      // undone: a burst, then the loops lie apart in gold while a silver seam closes round them
       const since = t - u;
       if (since < 0.8) spark(ctx, x, y, 40 * (1 - since / 0.8) + 14, ARC.gold, 1 - since / 0.8);
       spark(ctx, x, y, size * 2.4, ARC.gold, 0.35);
@@ -314,15 +314,15 @@ export class EchoApp extends MiniGameApp {
    * bottom-right, how soon an undone knot ties again. Part of the static layer.
    */
   drawFixedNotes(ctx) {
-    note(ctx, 'CALL INTO THE DARK', 14, 24, { size: 12 });
-    note(ctx, 'AND UNDO EVERY KNOT', 14, 40, { size: 12 });
-    note(ctx, 'CALLS LEFT', W - 14, 24, { size: 11, align: 'right', color: hexA(CALL, 0.9) });
-    note(ctx, 'THREADS THICKEN', 14, 409, { size: 11, color: hexA(THREAD, 0.95) });
-    note(ctx, 'TOWARD THEIR KNOT', 14, 425, { size: 11, color: hexA(THREAD, 0.95) });
+    note(ctx, 'CALL INTO THE DARK', 14, 24, { size: 13 });
+    note(ctx, 'AND UNDO EVERY KNOT', 14, 40, { size: 13 });
+    note(ctx, 'CALLS LEFT', W - 14, 24, { size: 12, align: 'right', color: hexA(CALL, 0.9) });
+    note(ctx, 'THREADS THICKEN', 14, 409, { size: 12, color: hexA(THREAD, 0.95) });
+    note(ctx, 'TOWARD THEIR KNOT', 14, 425, { size: 12, color: hexA(THREAD, 0.95) });
     const every = this.weave.params.retie;
     if (every) {
-      note(ctx, 'AN UNDONE KNOT', W - 14, 409, { size: 11, align: 'right', color: hexA(ARC.silver, 0.98) });
-      note(ctx, `TIES AGAIN IN ${Math.round(every)} s`, W - 14, 425, { size: 11, align: 'right', color: hexA(ARC.silver, 0.98) });
+      note(ctx, 'AN UNDONE KNOT', W - 14, 409, { size: 12, align: 'right', color: hexA(ARC.silver, 0.98) });
+      note(ctx, `TIES AGAIN IN ${Math.round(every)} s`, W - 14, 425, { size: 12, align: 'right', color: hexA(ARC.silver, 0.98) });
     }
   }
 
@@ -330,7 +330,7 @@ export class EchoApp extends MiniGameApp {
   drawNotes(ctx) {
     const g = this.game, done = g.undoneCount(), all = this.weave.knots.length;
     note(ctx, `${done} / ${all} ${all === 1 ? 'KNOT' : 'KNOTS'} UNDONE`, 14, 62, { size: 13, color: done ? hexA(ARC.gold, 0.98) : INK.label });
-    note(ctx, String(g.left), W - 14, 50, { size: 24, align: 'right', color: g.left <= 1 ? '#ff9c84' : '#f1e9d2' });
+    note(ctx, String(g.left), W - 14, 50, { size: 24, align: 'right', color: g.left <= 1 && !this._over ? '#ff9c84' : '#f1e9d2' });
   }
 
   renderEnding(ctx, t, success) {
@@ -347,7 +347,7 @@ export class EchoApp extends MiniGameApp {
       ctx.beginPath(); ctx.arc(CX, CY, FR, 0, TAU); ctx.clip();
       ctx.fillStyle = `rgba(2,3,8,${0.75 * k})`; ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      ctx.fillStyle = `rgba(40,6,4,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(8,8,10,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
     }
   }
 

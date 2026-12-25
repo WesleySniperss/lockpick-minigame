@@ -17,7 +17,7 @@
 
 import { MiniGameApp, barHTML } from './MiniGameApp.mjs';
 import { generateWard, WardGame, SECTORS, mod } from './ward-logic.mjs';
-import { ARC, TAU, INK, layer, blit, ringCells, blitCells, backdrop, engrave, glow, spark, hexA, note } from './arcane-art.mjs';
+import { ARC, TAU, INK, layer, blit, ringCells, blitCells, backdrop, engrave, glow, grain, spark, hexA, note } from './arcane-art.mjs';
 import { fit, lightStroke, bloom } from './overlay.mjs';
 import { Sfx } from './Sfx.mjs';
 
@@ -308,7 +308,7 @@ export class WardApp extends MiniGameApp {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
     } else {
       const g = ctx.createRadialGradient(CX, CY, 20, CX, CY, W * 0.7);
-      g.addColorStop(0, `rgba(120,20,10,${0.25 * k})`); g.addColorStop(1, `rgba(60,5,0,${0.65 * k})`);
+      g.addColorStop(0, `rgba(16,16,19,${0.25 * k})`); g.addColorStop(1, `rgba(4,4,6,${0.65 * k})`);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
   }
@@ -398,28 +398,28 @@ export class WardApp extends MiniGameApp {
    * turns a ring back. Part of the static layer.
    */
   drawFixedNotes(ctx) {
-    note(ctx, 'SET EVERY GAP ON', 14, 24, { size: 12 });
-    note(ctx, 'THE LINE OF LIGHT', 14, 40, { size: 12 });
+    note(ctx, 'SET EVERY GAP ON', 14, 24, { size: 13 });
+    note(ctx, 'THE LINE OF LIGHT', 14, 40, { size: 13 });
     const links = this.ward.bindings;
     if (links.length) {
       let y = 425;
-      if (links.some(b => b.dir < 0)) { note(ctx, 'RED TURNS AGAINST IT', 14, y, { size: 11, color: hexA(AGAINST, 0.98) }); y -= 15; }
-      if (links.some(b => b.dir > 0)) { note(ctx, 'GOLD TURNS WITH IT', 14, y, { size: 11, color: hexA(ARC.gold, 0.98) }); y -= 15; }
-      note(ctx, 'POINT AT A RING:', 14, y, { size: 11, color: INK.dim });
+      if (links.some(b => b.dir < 0)) { note(ctx, 'RED TURNS AGAINST IT', 14, y, { size: 12, color: hexA(AGAINST, 0.98) }); y -= 15; }
+      if (links.some(b => b.dir > 0)) { note(ctx, 'GOLD TURNS WITH IT', 14, y, { size: 12, color: hexA(ARC.gold, 0.98) }); y -= 15; }
+      note(ctx, 'POINT AT A RING:', 14, y, { size: 12, color: INK.dim });
     }
     const every = this.ward.params.twistEvery;
     if (every) {
-      note(ctx, 'THE WARD TURNS AN', W - 14, 409, { size: 11, align: 'right', color: hexA(ARC.silver, 0.98) });
-      note(ctx, `OPEN RING BACK · ${Math.round(every)} s`, W - 14, 425, { size: 11, align: 'right', color: hexA(ARC.silver, 0.98) });
+      note(ctx, 'THE WARD TURNS AN', W - 14, 409, { size: 12, align: 'right', color: hexA(ARC.silver, 0.98) });
+      note(ctx, `OPEN RING BACK · ${Math.round(every)} s`, W - 14, 425, { size: 12, align: 'right', color: hexA(ARC.silver, 0.98) });
     }
   }
 
   /** What changes: how many rings are open, and the clock top-right. */
   drawNotes(ctx, f) {
     const open = f.powered.filter(Boolean).length, all = this.ward.rings.length;
-    const left = this.game.timeLeft, late = left / this.ward.params.time < 0.25;
+    const left = this.game.timeLeft, late = !this._over && left / this.ward.params.time < 0.25;
     note(ctx, `${open} / ${all} RINGS OPEN`, 14, 62, { size: 13, color: open ? hexA(ARC.gold, 0.98) : INK.label });
-    note(ctx, 'RIM CLOSES IN', W - 14, 24, { size: 11, align: 'right', color: hexA(late ? ARC.danger : ARC.silver, 0.98) });
+    note(ctx, 'RIM CLOSES IN', W - 14, 24, { size: 12, align: 'right', color: hexA(late ? ARC.danger : ARC.silver, 0.98) });
     note(ctx, `${Math.ceil(left)} s`, W - 14, 50, { size: 24, align: 'right', color: late ? '#ff9c84' : '#f1e9d2' });
   }
 
@@ -433,7 +433,7 @@ export class WardApp extends MiniGameApp {
     const done = Math.max(0, Math.min(1, 1 - left / total));
     if (done <= 0) return;
     const a0 = -Math.PI / 2, a1 = a0 + TAU * done;
-    const late = left / total < 0.25;
+    const late = !this._over && left / total < 0.25;                  // closed, it is silver again
     const col = late ? ARC.danger : ARC.silver;
     ctx.save();
     ctx.lineCap = 'round';
@@ -637,13 +637,7 @@ export class WardApp extends MiniGameApp {
     const stone = ctx.createRadialGradient(CX, CY, g.r0, CX, CY, g.r1);
     stone.addColorStop(0, '#2e2e33'); stone.addColorStop(0.5, '#38383e'); stone.addColorStop(1, '#28282c');
     annulus(); ctx.fillStyle = stone; ctx.fill();
-    ctx.save(); annulus(); ctx.clip();
-    for (let k = 0; k < Math.round(g.r1 * 6); k++) {
-      const a = Math.random() * TAU, rr = g.r0 + Math.random() * (g.r1 - g.r0);
-      ctx.fillStyle = Math.random() < 0.3 ? 'rgba(225,215,195,0.06)' : 'rgba(0,0,0,0.18)';
-      ctx.fillRect(CX + Math.cos(a) * rr, CY + Math.sin(a) * rr, 1.2, 1.2);
-    }
-    ctx.restore();
+    ctx.fillStyle = grain(ctx, this._dpr); ctx.fill();
     // edges
     for (const [rad, a] of [[g.r1, 0.65], [g.r0, 0.65]]) {
       ctx.beginPath(); ctx.arc(CX, CY, rad, 0, TAU); ctx.strokeStyle = `rgba(0,0,0,${a})`; ctx.lineWidth = 1.2; ctx.stroke();

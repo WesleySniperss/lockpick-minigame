@@ -644,6 +644,12 @@ export class LockpickApp extends GameWindow {
 
 
   async close(opts = {}) {
+    // Decided already, only the animation is left: it counts as it ended, not as walking away.
+    const c = this.controller, decided = c.isComplete() || c.dead;
+    if (!this._spectator && !this._dead && this._pendingOutcome === undefined && decided) {
+      this._pendingOutcome = c.isComplete();
+      this._emitSync(true, this._pendingOutcome);
+    }
     // Closed before the end: spectator windows close too instead of idling forever.
     if (this._broadcast && this._pendingOutcome === undefined && !this._dead) {
       game.socket.emit('module.' + LPM_ID, { action: 'lockpickSync', sessionId: this.sessionId, left: true });

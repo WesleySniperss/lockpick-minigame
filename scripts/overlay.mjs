@@ -100,7 +100,7 @@ export function drawResultOverlay(ctx, { W, H, dpr = 1, success, title, sub, sce
 
   // Success / Failure, small and spaced
   ctx.save();
-  ctx.font = `700 11px ${FONT}`;
+  ctx.font = `700 13px ${FONT}`;
   letters('4px');
   ctx.fillStyle = tone.accent;
   ctx.globalAlpha = 0.9;

@@ -100,11 +100,12 @@ export async function openMenu(what) {
           <div class="form-group">
             <label class="lpm-word-label">Word / phrase</label>
             <div class="form-fields"><input type="text" name="pword" placeholder="Leave empty for random" autocomplete="off" spellcheck="false"></div>
+            <p class="hint lpm-word-hint" hidden>The scripts only have the letters A–Z: write it in Latin letters, without digits.</p>
           </div>
           <div class="form-group lpm-answer-group">
             <label>Answer</label>
             <div class="form-fields"><input type="text" name="panswer" placeholder="e.g. fire / flame" autocomplete="off" spellcheck="false"></div>
-            <p class="hint">Needed for your own riddle. Separate answers that also count with “/”.</p>
+            <p class="hint">Needed for your own riddle, in Latin letters. Separate answers that also count with “/”.</p>
           </div>
         </div>
         <div class="form-group">
@@ -147,6 +148,12 @@ export async function openMenu(what) {
   return dialog;
 }
 
+/** Can the cipher's scripts write this? Letters A–Z (accents are dropped); anything else would silently go missing. */
+const writable = s => {
+  const t = s.normalize('NFD').replace(/\p{M}/gu, '');
+  return /[A-Za-z]/.test(t) && !/(?![A-Za-z])[\p{L}\p{N}]/u.test(t);
+};
+
 /** Show the fields of what is picked, and keep the hints and the main button in step. */
 function wire(dialog, players) {
   const root = dialog.element;
@@ -176,9 +183,12 @@ function wire(dialog, players) {
     root.querySelector('.lpm-word-label').textContent = riddle ? 'Your riddle' : 'Word / phrase';
     f.pword.placeholder = riddle ? 'Leave empty for a random riddle' : 'Leave empty for random';
     root.querySelector('.lpm-answer-group').hidden = !riddle;
-    const noAnswer = riddle && f.pword.value.trim() && !f.panswer.value.trim();
-    f.panswer.classList.toggle('lpm-needed', !!noAnswer);
-    go.disabled = (challenge && !f.actor) || !!noAnswer;
+    const badWord = what === 'cipher' && !!f.pword.value.trim() && !writable(f.pword.value);
+    const noAnswer = riddle && !!f.pword.value.trim() && !writable(f.panswer.value);
+    f.pword.classList.toggle('lpm-needed', badWord);
+    root.querySelector('.lpm-word-hint').hidden = !badWord;
+    f.panswer.classList.toggle('lpm-needed', noAnswer);
+    go.disabled = (challenge && !f.actor) || badWord || noAnswer;
     // Explain "Solve together" in terms of what the players will actually get.
     const group = f.ptarget.value === 'all' && players.length > 1;
     f.pshared.disabled = !group;
