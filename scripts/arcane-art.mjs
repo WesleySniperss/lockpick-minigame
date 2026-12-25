@@ -20,12 +20,15 @@ export const ARC = {
 /**
  * Offscreen canvas at device resolution whose context draws in logical units.
  * `opaque`: it will be covered edge to edge, so blitting it needs no blending.
+ * `cpu`: for a texture of thousands of tiny strokes that is painted once and then
+ * copied into another layer: the processor paints those several times faster than
+ * a graphics card. Not for anything drawn every frame.
  */
-export function layer(w, h, dpr, { opaque = false } = {}) {
+export function layer(w, h, dpr, { opaque = false, cpu = false } = {}) {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * dpr);
   c.height = Math.ceil(h * dpr);
-  c.getContext('2d', { alpha: !opaque }).setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.getContext('2d', { alpha: !opaque, willReadFrequently: cpu }).setTransform(dpr, 0, 0, dpr, 0, 0);
   c._dpr = dpr;
   return c;
 }
@@ -64,6 +67,30 @@ export function blitCells(ctx, c, cells, cx, cy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const [x, y, w, h] of cells) ctx.drawImage(c, x, y, w, h, dx + x, dy + y, w, h);
   ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+
+const GRAINS = new Map();
+
+/**
+ * Stone grain as a fill: a tile of faint specks, made once per page and DPR.
+ * Set one by one through a round clip, a ward's 3,500 specks held the first
+ * frame of its window up for over 100 ms on a graphics card; this is one fill.
+ */
+export function grain(ctx, dpr) {
+  const size = 160;
+  let tile = GRAINS.get(dpr);
+  if (!tile) {
+    tile = layer(size, size, dpr);
+    const g = tile.getContext('2d'), R = rng(7);
+    for (let i = 0; i < Math.round(size * size * 0.048); i++) {
+      g.fillStyle = R() < 0.3 ? 'rgba(225,215,195,0.06)' : 'rgba(0,0,0,0.18)';
+      g.fillRect(R() * (size - 1.2), R() * (size - 1.2), 1.2, 1.2);
+    }
+    GRAINS.set(dpr, tile);
+  }
+  const p = ctx.createPattern(tile, 'repeat');
+  p.setTransform(new DOMMatrix().scale(size / tile.width));
+  return p;
 }
 
 /**
@@ -234,7 +261,10 @@ export const FONT = '"LPM Display", "Cormorant SC", Georgia, serif';
 export const INK = { label: 'rgba(236,226,198,0.92)', dim: 'rgba(214,204,176,0.74)' };
 
 /** Resolves once the lettering is loaded (or could not be): layers with words on them are drawn again then. */
-export const fontsReady = (globalThis.document?.fonts?.load?.(`700 16px ${FONT}`) ?? Promise.resolve()).catch(() => {});
+// "A0": the digits are a file of their own, fetched only for text that has some.
+export const fontsReady = (globalThis.document?.fonts?.load?.(`700 16px ${FONT}`, 'A0') ?? Promise.resolve()).catch(() => {});
+// The end screens' italic line: drawn once, so it has to be in by then.
+globalThis.document?.fonts?.load?.('italic 17px "Amiri"')?.catch(() => {});
 
 /**
  * One line of a board's words, in small capitals over a dark offset copy, so it
@@ -267,7 +297,7 @@ const BACKDROPS = new Map();
 export function backdrop(W, H, dpr, { cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.47, seed = 3, ring = true } = {}) {
   const key = `${W}x${H}@${dpr}|${cx},${cy},${r}|${ring}`;
   if (BACKDROPS.has(key)) return BACKDROPS.get(key);
-  const c = layer(W, H, dpr, { opaque: true });
+  const c = layer(W, H, dpr, { opaque: true, cpu: true });
   const ctx = c.getContext('2d');
   const R = rng(seed);
 

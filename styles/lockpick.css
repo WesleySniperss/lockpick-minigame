@@ -8,10 +8,19 @@
 /* Cormorant SC Bold (SIL Open Font License, see fonts/CormorantSC-OFL.txt): titles, labels and the words on the boards */
 @font-face {
   font-family: "LPM Display";
-  src: url("fonts/CormorantSC-Bold.ttf") format("truetype");
+  src: url("fonts/CormorantSC-Bold.woff2") format("woff2");      /* Latin letters only: 20 KB */
   font-weight: 400 900;
   font-style: normal;
   font-display: swap;
+}
+/* …with the digits of its sister Cormorant Infant: Cormorant SC's own drop below the line, and its 0 reads as an "o" */
+@font-face {
+  font-family: "LPM Display";
+  src: url("fonts/CormorantInfant-Bold-digits.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+30-39;
 }
 
 /* Two metals on black, in every game window. Gold is what is yours (the light,
@@ -71,7 +80,7 @@
 /* Misses left: little brass pins, spent ones are empty sockets */
 .lpm-attempts { display:flex; align-items:center; gap:8px; }
 .lpm-attempts-label {
-  font:700 11px/1 var(--lpm-font-display); text-transform:uppercase; letter-spacing:.1em;
+  font:700 13px/1 var(--lpm-font-display); text-transform:uppercase; letter-spacing:.08em;
   color:#c9b98e; cursor:help;
 }
 .lpm-pips { display:flex; gap:5px; cursor:help; }
@@ -99,9 +108,9 @@
   text-shadow:0 1px 2px rgba(0,0,0,.9); min-width:1.3em; text-align:center;
 }
 .lpm-roll__meta { display:flex; flex-direction:column; gap:1px; line-height:1.15; }
-.lpm-roll__vs   { font:600 11px var(--lpm-font-body); color:#cfc5ad; letter-spacing:.04em; }
+.lpm-roll__vs   { font:600 12px var(--lpm-font-body); color:#cfc5ad; letter-spacing:.04em; }
 .lpm-roll__note {
-  font:700 10px var(--lpm-font-display); text-transform:uppercase; letter-spacing:.08em; color:var(--lpm-roll);
+  font:700 12px var(--lpm-font-display); text-transform:uppercase; letter-spacing:.06em; color:var(--lpm-roll);
 }
 
 /* Puzzle windows
@@ -115,7 +124,7 @@
 }
 
 .lpm-puzzle-hint {
-  font:500 12px/1.4 var(--lpm-font-body); text-align:center; margin:6px 0 0;
+  font:500 12px/1.4 var(--lpm-font-body); text-align:center; text-wrap:balance; margin:6px 0 0;
   color:var(--lpm-ink-dim);
 }
 /* Button size for every puzzle (the look is the brass one above) */
@@ -173,7 +182,7 @@
   text-shadow:0 2px 2px rgba(0,0,0,.85);
 }
 .lpm-result__kicker {
-  font:700 11px var(--lpm-font-display); letter-spacing:.3em; text-transform:uppercase;
+  font:700 13px var(--lpm-font-display); letter-spacing:.3em; text-transform:uppercase;
   color:color-mix(in srgb, var(--lpm-result) 75%, #fff); opacity:.85;
 }
 .lpm-result__rule {
@@ -204,7 +213,7 @@
 /* Sudoku */
 .lpm-sudoku-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; outline:none; }
 .lpm-sudoku-grid {
-  display:grid; grid-template-columns:repeat(9,1fr);
+  position:relative; display:grid; grid-template-columns:repeat(9,1fr);
   width:378px; height:378px;
   border:3px solid #9a7a3e; border-radius:2px;
   background:#0f0f12;
@@ -232,7 +241,8 @@
   display:flex; align-items:center; justify-content:center; gap:6px; margin:8px 0 0;
   font-size:12px; color:#d6cfbf; cursor:pointer; user-select:none;
 }
-.lpm-answers-toggle input { margin:0; }
+.lpm-answers-toggle { --color-warm-1:#c9a14e; --color-warm-2:#c9a14e; }        /* what core and Carolingian UI colour a tick with */
+.lpm-answers-toggle input { margin:0; --color-text-primary:#14100a; --checkbox-checkmark-color:#14100a; }
 .lpm-sudoku-cell:hover:not(.given):not(.selected) { background:#29251d; }
 /* a teammate (or the watched player) just changed this cell */
 .lpm-sudoku-cell.remote    { animation:lpm-cell-remote 1.1s ease-out; }
@@ -240,10 +250,13 @@
   0%   { box-shadow:inset 0 0 0 3px var(--lpm-silver), 0 0 12px rgba(200,205,214,.5); }
   100% { box-shadow:inset 0 0 0 0 transparent; }
 }
-.lpm-sudoku-cell.border-top    { border-top:   2px solid #9a7a3e; }
-.lpm-sudoku-cell.border-left   { border-left:  2px solid #9a7a3e; }
-.lpm-sudoku-cell.border-bottom { border-bottom:2px solid #9a7a3e; }
-.lpm-sudoku-cell.border-right  { border-right: 2px solid #9a7a3e; }
+/* the lines between the 3×3 boxes, in one piece over the cells */
+.lpm-sudoku-grid::after {
+  --l:linear-gradient(#9a7a3e, #9a7a3e);
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:var(--l) 33.33% 0/2px 100%, var(--l) 66.67% 0/2px 100%, var(--l) 0 33.33%/100% 2px, var(--l) 0 66.67%/100% 2px;
+  background-repeat:no-repeat;
+}
 
 /* Sudoku number pad — lets the puzzle be played entirely by mouse */
 .lpm-sudoku-pad { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; }
@@ -259,7 +272,7 @@
 
 /* Sliding puzzle - stone tiles */
 .lpm-sliding-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; }
-.lpm-sliding-moves { font:700 12px var(--lpm-font-display); letter-spacing:.12em; text-transform:uppercase; color:var(--lpm-gold); }
+.lpm-sliding-moves { font:700 14px var(--lpm-font-display); letter-spacing:.12em; text-transform:uppercase; color:var(--lpm-gold); }
 .lpm-sliding-grid {
   display:grid; grid-template-columns:repeat(var(--sz),1fr);
   gap:4px; width:380px; height:380px;
@@ -319,10 +332,10 @@
 }
 .lpm-cipher-label {
   display:flex; align-items:baseline; gap:8px; margin:0 0 9px;
-  font:700 12px/1 var(--lpm-font-display); letter-spacing:.12em; text-transform:uppercase; color:var(--lpm-ink);
+  font:700 14px/1 var(--lpm-font-display); letter-spacing:.1em; text-transform:uppercase; color:var(--lpm-ink);
 }
 .lpm-cipher-label span { font-weight:600; letter-spacing:.1em; color:#d9b866; }
-.lpm-cipher-label em { margin-left:auto; font:600 11px var(--lpm-font-body); letter-spacing:.02em; text-transform:none; font-style:normal; color:var(--lpm-gold); }
+.lpm-cipher-label em { margin-left:auto; font:600 12px var(--lpm-font-body); letter-spacing:.02em; text-transform:none; font-style:normal; color:var(--lpm-gold); }
 .lpm-cipher-label em i { margin-right:4px; }
 .lpm-ins-glyph, .lpm-codex-glyph {
   font-family:"Segoe UI Historic","Noto Sans Gothic","Noto Sans Runic","Segoe UI Symbol",serif; line-height:1;
@@ -382,7 +395,7 @@
   display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px;
   margin-top:11px; padding-top:11px; border-top:1px solid var(--lpm-line);
 }
-.lpm-wheel-label { font:700 12px var(--lpm-font-display); letter-spacing:.12em; text-transform:uppercase; color:#d9b866; }
+.lpm-wheel-label { font:700 14px var(--lpm-font-display); letter-spacing:.12em; text-transform:uppercase; color:#d9b866; }
 .lpm-puzzle button.lpm-wheel-btn {
   width:32px; height:32px; flex:0 0 auto; margin:0; padding:0; border-radius:50%; cursor:pointer;
   font-size:13px; color:#f3dc9a; background:radial-gradient(circle at 35% 30%, #4d3d1f, #1c150a);
@@ -399,7 +412,7 @@
 .lpm-wheel-say b { color:#f3e2b0; }
 /* checks left (hard) */
 .lpm-cipher-checks { display:flex; align-items:center; gap:4px; }
-.lpm-cipher-checks span { margin-right:4px; font:700 11px var(--lpm-font-display); letter-spacing:.1em; text-transform:uppercase; color:#c9b98e; }
+.lpm-cipher-checks span { margin-right:4px; font:700 13px var(--lpm-font-display); letter-spacing:.1em; text-transform:uppercase; color:#c9b98e; }
 .lpm-cipher-checks .lpm-pip {
   width:11px; height:11px; border-radius:50%;
   background:radial-gradient(circle at 35% 30%, #fff3c4 0%, #f0c25a 35%, #9a6a1c 80%, #5e4214 100%);
@@ -482,7 +495,7 @@
 
 /* Rune name label below the canvas */
 .lpm-rune-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -560,18 +573,19 @@
 .lpm-spectator-banner {
   text-align: center;
   padding: 6px 10px;
-  margin: -4px 0 6px;
+  margin: 0 0 6px;
   border-radius:2px;
   background: rgba(26, 21, 11, 0.92);
   border: 1px solid rgba(224, 188, 102, 0.35);
   color: var(--lpm-gold-hi);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
   font-family: var(--lpm-font-body);
 }
 
+.lpm-root .lpm-spectator-banner { margin:0; border-width:0 0 1px; border-radius:0; }
 .lpm-puzzle .lpm-spectator-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin: 0 0 8px; text-align: left;
@@ -585,11 +599,11 @@
 
 /* ── Roster: who got the puzzle and how they are doing ───── */
 .lpm-roster { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 0 0 8px; min-height: 22px; }
-.lpm-roster-empty { font-size: 11px; color: var(--lpm-ink-faint); font-style: italic; }
+.lpm-roster-empty { font-size: 12px; color: var(--lpm-ink-faint); font-style: italic; }
 .lpm-chip {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 2px 9px 2px 7px; border-radius:2px;
-  font-size: 11px; font-weight: 700; line-height: 17px; letter-spacing: .03em;
+  font-size: 12px; font-weight: 700; line-height: 17px; letter-spacing: .03em;
   color: var(--lpm-ink); background: #1b1a1f; border: 1px solid #3a3730;
   user-select: none; white-space: nowrap;
 }
@@ -673,12 +687,12 @@
 /* The meter in the footer changes while the canvas above it plays: keep those layouts in the footer. */
 .lpm-root .lpm-footer { contain: layout style; }
 
-.lpm-menu-dialog .form-group .hint { flex:0 0 100%; margin:2px 0 0; }
+.lpm-menu-dialog .form-group .hint { flex:0 0 100%; margin:0 0 7px; }        /* closer to its own field than to the next */
 .lpm-menu-dialog .lpm-hide-dc { flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .lpm-menu-dialog .lpm-dc-fields { flex-wrap:nowrap; gap:12px; }
 .lpm-menu-dialog input[name="dc"] { flex:1 1 0; min-width:0; }
 .lpm-menu-dialog .lpm-menu-none { opacity:.7; font-style:italic; }
-.lpm-menu-form > div[hidden], .lpm-menu-form .lpm-cipher-opts[hidden], .lpm-menu-form .lpm-answer-group[hidden] { display:none; }
+.lpm-menu-form > div[hidden], .lpm-menu-form .lpm-cipher-opts[hidden], .lpm-menu-form .lpm-answer-group[hidden], .lpm-menu-form .lpm-word-hint[hidden] { display:none; }
 .lpm-menu-dialog input.lpm-needed { border-color:#d98a3a; box-shadow:0 0 0 1px rgba(217,138,58,.6); }
 .lpm-shared-group.lpm-disabled label, .lpm-watch-group.lpm-disabled label { opacity: .55; }
 
@@ -707,7 +721,7 @@
   min-width: 0;
   font-family: var(--font-sans, "Signika", sans-serif);
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--lpm-ink-dim);
   text-shadow: 0 1px 2px rgba(0,0,0,0.8);
@@ -730,11 +744,11 @@
   border: 1px solid #4a4538;
   border-radius:2px;
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .04em;
   line-height: 1.2;
-  font-family: var(--font-primary, inherit);
+  font-family: var(--lpm-font-body);
   transition: color .15s, border-color .15s, background .15s;
 }
 .lpm-leave-btn:hover {
@@ -749,7 +763,9 @@
 .lpm-arcana-canvas { display:block; }
 
 /* Footer meter: a slim crystal bar with a number */
-.lpm-meter { gap:8px; }
+.lpm-meter { gap:8px; flex:0 1 auto; min-width:0; }
+.lpm-meter > * { flex:none; }
+.lpm-meter > .lpm-bar { flex:0 1 120px; min-width:70px; }        /* gives way when the words beside it are long */
 .lpm-bar {
   position:relative; width:120px; height:9px; border-radius:1px; overflow:hidden;
   background:#151418; box-shadow:inset 0 1px 3px rgba(0,0,0,.9), 0 0 0 1px rgba(224,188,102,.14);
@@ -760,7 +776,7 @@
   box-shadow:0 0 8px rgba(232,196,108,.45); transition:width .2s ease;
 }
 .lpm-bar.is-low i { background:linear-gradient(180deg, #ffd2c8, #ff8a72 45%, #b83a26); box-shadow:0 0 8px rgba(255,120,95,.55); }
-.lpm-bar__num { font:700 11px var(--lpm-font-body); color:var(--lpm-ink); min-width:3.6em; text-align:right; letter-spacing:.04em; }
+.lpm-bar__num { font:700 12px var(--lpm-font-body); color:var(--lpm-ink); min-width:3.6em; text-align:right; letter-spacing:.04em; }
 
 /* Controls row under the canvas (sigil recall) */
 .lpm-arcana-controls {
@@ -773,4 +789,4 @@
   font:700 12px var(--lpm-font-body); letter-spacing:.06em;
 }
 .lpm-arcana .lpm-arcana-btn[disabled] { opacity:.4; cursor:default; filter:none; }
-.lpm-recall-note { font:600 11px var(--lpm-font-body); color:var(--lpm-ink-dim); }
+.lpm-recall-note { font:600 12px var(--lpm-font-body); color:var(--lpm-ink-dim); }

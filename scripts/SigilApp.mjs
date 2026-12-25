@@ -55,8 +55,8 @@ export class SigilApp extends MiniGameApp {
   }
 
   hintHTML() {
-    return '<strong>Watch</strong> the sigil, then <strong>trace it</strong> star by star'
-      + ' &middot; click or drag &middot; a wrong star <span class="lpm-hint-red">cracks</span> the line';
+    return '<strong>Watch</strong> the sigil, then <strong title="Click the stars one by one, or drag through them">trace it</strong> star by star'
+      + ' &middot; a wrong star <span class="lpm-hint-red">cracks</span> the line';
   }
 
   // ── input ─────────────────────────────────────────────────────────────
@@ -302,7 +302,7 @@ export class SigilApp extends MiniGameApp {
       glow(ctx, path, { color: ARC.gold, width: 3.6 + 3 * Math.sin(k * Math.PI), intensity: 1 });
       spark(ctx, CX, CY, 40 + 120 * k, ARC.gold, Math.sin(k * Math.PI));
     } else {
-      ctx.fillStyle = `rgba(45,6,4,${0.6 * k})`; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(8,8,10,${0.6 * k})`; ctx.fillRect(0, 0, W, H);
     }
   }
 

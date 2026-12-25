@@ -21,6 +21,7 @@
 
 import { TRACK_W, HIT_ZONE, RED_W } from './LockController.mjs';
 import { drawResultOverlay } from './overlay.mjs';
+import { FONT, fontsReady } from './arcane-art.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -212,6 +213,8 @@ function softShadow(ctx, x, y, w, h, r, { dx = 3, dy = 5, spread = 14, alpha = 0
  * second lock opens without rebuilding anything.
  */
 const SHARED = new Map();
+// A shell engraved before the lettering had loaded is engraved again.
+fontsReady.then(() => { for (const c of SHARED.values()) c.base = null; });
 function sharedCache(dpr) {
   let c = SHARED.get(dpr);
   if (!c) { c = { base: null, gears: {}, pick: null }; SHARED.set(dpr, c); }
@@ -259,11 +262,7 @@ export class LockRenderer {
     this._guideLayer = null;    // dashed guides to the gauge; re-rendered when a pin is set
     this._guideKey = null;
     this._grads = new Map();    // memoized gradients for the main context (perf)
-    // The result screen uses core fonts; make sure they are ready before the end.
-    try {
-      document.fonts?.load('700 40px "Modesto Condensed"');
-      document.fonts?.load('italic 16px "Amiri"');
-    } catch (e) { /* fonts API unavailable — fallbacks apply */ }
+    fontsReady.then(() => { this._static = null; });
   }
 
   /**
@@ -277,13 +276,16 @@ export class LockRenderer {
     return g;
   }
 
-  /** Offscreen canvas at device resolution; its context draws in logical units. */
-  _canvas(w, h, { opaque = false } = {}) {
+  /**
+   * Offscreen canvas at device resolution; its context draws in logical units.
+   * `cpu`: painted by the processor, for a texture made once and then copied (see layer() in arcane-art.mjs).
+   */
+  _canvas(w, h, { opaque = false, cpu = false } = {}) {
     const d = this._dpr;
     const c = document.createElement('canvas');
     c.width = Math.ceil(w * d);
     c.height = Math.ceil(h * d);
-    c.getContext('2d', { alpha: !opaque }).setTransform(d, 0, 0, d, 0, 0);
+    c.getContext('2d', { alpha: !opaque, willReadFrequently: cpu }).setTransform(d, 0, 0, d, 0, 0);
     return c;
   }
 
@@ -311,7 +313,7 @@ export class LockRenderer {
   /** Render everything that never moves once, then just blit it each frame. */
   _buildStatic(state) {
     if (!this._shared.base) {
-      const b = this._canvas(this.W, this.H, { opaque: true });
+      const b = this._canvas(this.W, this.H, { opaque: true, cpu: true });
       const bx = b.getContext('2d');
       this._drawWood(bx);
       this._drawCase(bx);
@@ -530,11 +532,9 @@ export class LockRenderer {
    * Гравіювання: темна борозна зі світлою нижньою кромкою (її стінка ловить
    * світло згори). Так напис належить металу, а не лежить поверх шаром UI.
    */
-  _engrave(ctx, text, x, y, { align = 'left', size = 9, serif = false, spacing = 0, alpha = 1 } = {}) {
+  _engrave(ctx, text, x, y, { align = 'left', size = 11, spacing = 0, alpha = 1 } = {}) {
     ctx.save();
-    ctx.font = serif
-      ? `700 ${size}px Georgia, "Times New Roman", serif`
-      : `700 ${size}px "Segoe UI", ui-sans-serif, system-ui, sans-serif`;
+    ctx.font = `700 ${size}px ${FONT}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
@@ -556,7 +556,7 @@ export class LockRenderer {
   /** Клеймо майстра на вільній латуні ліворуч від вікна механізму. */
   _drawMakerMark(ctx) {
     const x = CASE.x + 26, y = 46;
-    this._engrave(ctx, 'AETHERLOCK', x, y, { size: 17, serif: true, spacing: 3.2 });
+    this._engrave(ctx, 'AETHERLOCK', x, y, { size: 20, spacing: 3.2 });
     this._engraveLine(ctx, x, y + 7, x + 88);
     // ромбик-розділювач
     ctx.save();
@@ -566,7 +566,7 @@ export class LockRenderer {
     ctx.fillStyle = 'rgba(34,22,6,0.75)';     ctx.fillRect(-2, -2, 4, 4);
     ctx.restore();
     this._engraveLine(ctx, x + 102, y + 7, x + 190);
-    this._engrave(ctx, 'SEVEN-PIN  ·  WARDED CORE', x + 1, y + 21, { size: 8, spacing: 1.6 });
+    this._engrave(ctx, 'SEVEN-PIN  ·  WARDED CORE', x + 1, y + 21, { size: 11, spacing: 1.1 });
   }
 
   // ── Вікно механізму ────────────────────────────────────────────────────
@@ -1434,10 +1434,10 @@ export class LockRenderer {
 
     // Підпис і легенда — гравіювання під шкалою
     const ly = SCALE.y + SCALE.h + 22;
-    this._engrave(ctx, 'TENSION  GAUGE', SCALE_X0, ly, { size: 9, spacing: 2 });
+    this._engrave(ctx, 'TENSION  GAUGE', SCALE_X0, ly, { size: 12, spacing: 1.4 });
     ctx.save();
-    ctx.font = '700 8px "Segoe UI", ui-sans-serif, system-ui, sans-serif';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+    ctx.font = `700 12px ${FONT}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.8px';
     const items = [['RELEASE', ZONE.green], ['AVOID', ZONE.red]];
     const widths = items.map(([t]) => ctx.measureText(t).width);
     ctx.restore();
@@ -1449,7 +1449,7 @@ export class LockRenderer {
       rr(ctx, lx + 0.5, ly - 7, 6, 6, 1.2);
       ctx.fillStyle = col;
       ctx.fill();
-      this._engrave(ctx, label, lx + 10, ly, { size: 8, spacing: 1 });
+      this._engrave(ctx, label, lx + 10, ly, { size: 12, spacing: 0.8 });
       lx += 10 + widths[i] + 13;
     });
   }

@@ -57,7 +57,7 @@ export class ResonanceApp extends MiniGameApp {
   }
 
   hintHTML() {
-    return 'Move your <span class="lpm-hint-gold">focus</span> with the mouse'
+    return 'Move your <span class="lpm-hint-gold">focus</span>'
       + ' &middot; keep the <strong>wandering light</strong> inside it'
       + ' &middot; wake every <span class="lpm-hint-gold">rune</span>';
   }
@@ -279,10 +279,10 @@ export class ResonanceApp extends MiniGameApp {
 
   /** What never changes: what to do top-left, what fights back bottom-left. Part of the static layer. */
   drawFixedNotes(ctx) {
-    note(ctx, 'KEEP THE LIGHT', 14, 24, { size: 12 });
-    note(ctx, 'IN YOUR FOCUS', 14, 40, { size: 12 });
-    note(ctx, 'THE RING TIGHTENS', 14, 409, { size: 11, color: INK.dim });
-    note(ctx, 'A FLARE: IT SURGES', 14, 425, { size: 11, color: hexA(SURGE, 0.95) });
+    note(ctx, 'KEEP THE LIGHT', 14, 24, { size: 13 });
+    note(ctx, 'IN YOUR FOCUS', 14, 40, { size: 13 });
+    note(ctx, 'THE RING TIGHTENS', 14, 409, { size: 12, color: INK.dim });
+    note(ctx, 'A FLARE: IT SURGES', 14, 425, { size: 12, color: hexA(SURGE, 0.95) });
   }
 
   /** How many runes are awake. */
@@ -304,7 +304,7 @@ export class ResonanceApp extends MiniGameApp {
       ctx.beginPath(); ctx.arc(CX, CY, POOL, 0, TAU); ctx.clip();
       ctx.fillStyle = `rgba(2,3,10,${0.7 * k})`; ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      ctx.fillStyle = `rgba(40,6,4,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(8,8,10,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
     }
   }
 

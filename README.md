@@ -294,7 +294,9 @@ Once it is read, the riddle is asked under it, and only its answer opens the
 way (on Hard a wrong answer costs a check too). The GM can write their own
 riddle under **Your riddle** with its **Answer** (several answers that also
 count are separated by "/"); left empty, an old riddle is picked. The GM can
-also set the word or phrase and the script.
+also set the word or phrase and the script. The scripts only have the letters
+A–Z, so a phrase or an answer in another alphabet is marked in the menu and not
+sent.
 
 - **Send to** — all connected players, one player, or **Only me** (the GM solves
   it; also used automatically when no player is connected).
@@ -335,8 +337,9 @@ also set the word or phrase and the script.
 ### Credits
 
 The capitals on the boards and end screens are **Cormorant SC** (© 2015 the
-Cormorant Project Authors), shipped with the module under the SIL Open Font
-License 1.1 — see [`styles/fonts/CormorantSC-OFL.txt`](styles/fonts/CormorantSC-OFL.txt).
+Cormorant Project Authors), with the digits of its sister Cormorant Infant. Both
+are shipped with the module under the SIL Open Font License 1.1 — see
+[`styles/fonts/CormorantSC-OFL.txt`](styles/fonts/CormorantSC-OFL.txt).
 
 ### Foundry versions
 

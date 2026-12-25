@@ -169,11 +169,11 @@ class PuzzleBase extends GameWindow {
     let out = '';
     if (this._spectator) {
       const n   = this._peers.size;
-      const who = n === 0 ? 'nobody received this puzzle'
-        : this.shared ? `party of ${n}` : `watching ${n} player${n === 1 ? '' : 's'}`;
+      const who = n === 0 ? 'Nobody received this puzzle'
+        : this.shared ? `Party of ${n}` : `Watching ${n} player${n === 1 ? '' : 's'}`;
       const join = this._canJoin()
         ? `<a class="lpm-join" role="button">▶ ${this.shared ? 'Join in' : 'Solve a copy'}</a>` : '';
-      out += `<div class="lpm-spectator-banner"><span><i class="fa-solid fa-eye"></i> Spectator view — ${who}</span>${join}</div>`;
+      out += `<div class="lpm-spectator-banner"><span><i class="fa-solid fa-eye"></i> ${who}</span>${join}</div>`;
     }
     if (this._spectator || this.shared) out += `<div class="lpm-roster"></div>`;
     return out;
@@ -254,6 +254,7 @@ class PuzzleBase extends GameWindow {
       action: 'puzzleSync', session: this.session, puzzle: this.constructor.KEY,
       from: game.user.id, name: game.user.name, event, ...extra,
     };
+    if (event === 'win' || event === 'fail') this._settled = true;
     this._track(data);
     this._renderRoster();
     _broadcast(this, data);
@@ -352,10 +353,11 @@ class PuzzleBase extends GameWindow {
   _teardown() {}
 
   async close(options = {}) {
-    // A player who walks away mid-puzzle shows up as such in the GM's roster.
+    // A player who walks away mid-puzzle shows up as such in the GM's roster
+    // (not one who has just won or lost and closes before the result screen).
     if (!this._spectator && !this._ended && this.root) {
       this._ended = true;
-      this._emit('leave');
+      if (!this._settled) this._emit('leave');
     }
     OPEN.delete(this);
     this._timers.forEach(clearTimeout);
@@ -534,10 +536,7 @@ class SudokuPuzzle extends PuzzleBase {
   _afterRender(root) {
     const grid = root.querySelector('.lpm-sudoku-grid');
     grid.innerHTML = Array.from({ length: 81 }, (_, i) => {
-      const r = Math.floor(i / 9), c = i % 9;
-      const b = [r % 3 === 0 && 'border-top', c % 3 === 0 && 'border-left',
-                 r === 8 && 'border-bottom', c === 8 && 'border-right'].filter(Boolean).join(' ');
-      return `<div class="lpm-sudoku-cell ${b}" data-idx="${i}"></div>`;
+      return `<div class="lpm-sudoku-cell" data-idx="${i}"></div>`;
     }).join('');
     this._cells = [...grid.children];
 
@@ -869,7 +868,7 @@ const FANTASY_ALPHABETS = {
     name: 'Infernal',
     map: {
       '𐌰':'A','𐌱':'B','𐌲':'C','𐌳':'D','𐌴':'E','𐌵':'F','𐌶':'G','𐌷':'H',
-      '𐌸':'I','𐌹':'J','𐌺':'K','𐌻':'L','𐌼':'M','𐌽':'N','𐌾':'O','𐌿':'P',
+      '𐌸':'I','𐌹':'J','Ϭ':'K','Ϫ':'L','𐌼':'M','𐌽':'N','𐌾':'O','𐍊':'P',
       '𐍀':'Q','𐍁':'R','𐍂':'S','𐍃':'T','𐍄':'U','𐍅':'V','𐍆':'W','𐍇':'X',
       '𐍈':'Y','𐍉':'Z'
     }
@@ -877,10 +876,10 @@ const FANTASY_ALPHABETS = {
   abyssal: {
     name: 'Abyssal',
     map: {
-      'ᚨ':'A','ᛒ':'B','ᚳ':'C','ᛞ':'D','ᛖ':'E','ᚠ':'F','ᚷ':'G','ᚺ':'H',
+      'ᚨ':'A','ᛒ':'B','ᚳ':'C','ᛰ':'D','ᛖ':'E','ᚠ':'F','ᚷ':'G','ᚺ':'H',
       'ᛁ':'I','ᛃ':'J','ᚲ':'K','ᛚ':'L','ᛗ':'M','ᚾ':'N','ᛟ':'O','ᛈ':'P',
-      'ᛩ':'Q','ᚱ':'R','ᛊ':'S','ᛏ':'T','ᚢ':'U','ᚡ':'V','ᚹ':'W','ᛪ':'X',
-      'ᚤ':'Y','ᛉ':'Z'
+      'ᛢ':'Q','ᚱ':'R','ᛊ':'S','ᛏ':'T','ᚢ':'U','ᛡ':'V','ᚹ':'W','ᛪ':'X',
+      'ᛯ':'Y','ᛉ':'Z'
     }
   },
   elvish: {
@@ -888,8 +887,8 @@ const FANTASY_ALPHABETS = {
     map: {
       'α':'A','β':'B','γ':'C','δ':'D','ε':'E','ζ':'F','η':'G','θ':'H',
       'ι':'I','κ':'J','λ':'K','μ':'L','ν':'M','ξ':'N','ο':'O','π':'P',
-      'ρ':'Q','σ':'R','τ':'S','υ':'T','φ':'U','χ':'V','ψ':'W','ω':'X',
-      'ϑ':'Y','ϕ':'Z'
+      'ρ':'Q','σ':'R','τ':'S','ϡ':'T','φ':'U','χ':'V','ψ':'W','ω':'X',
+      'ϑ':'Y','ϟ':'Z'
     }
   }
 };
@@ -922,8 +921,10 @@ const riddleLine = text => {
   const s = text.charAt(0) + text.slice(1).toLowerCase().replace(/\bi\b/g, 'I');
   return /^(WHAT|WHO|WHERE|WHEN)\b/.test(text) ? `${s}?` : `${s}. What am I?`;
 };
-/** An answer as typed: capitals, single spaces, no "a" / "the" in front. */
-const normAnswer = s => String(s ?? '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(A|AN|THE) /, '');
+/** What the scripts can write: capitals A–Z, words parted by single spaces ("don't" is one word, "half-elf" two). */
+const plainText = s => String(s ?? '').normalize('NFD').replace(/\p{M}|['’‘`]/gu, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();
+/** An answer as typed: the same, with no "a" / "the" in front. */
+const normAnswer = s => plainText(s).replace(/^(A|AN|THE) /, '');
 
 /**
  * Per difficulty: how many of the text's letters the codex leaves out, how many
@@ -939,7 +940,7 @@ const CIPHER_RULES = {
 function _makeCipher(difficulty, { lang, customWord, riddle = false, riddleAnswer } = {}) {
   const rules = CIPHER_RULES[difficulty] ?? CIPHER_RULES.easy;
   const pick  = list => list.splice(Math.floor(Math.random() * list.length), 1)[0];
-  const clean = String(customWord ?? '').toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim();
+  const clean = plainText(customWord);
   let answer, answers = null;
   if (riddle) {
     const own = String(riddleAnswer ?? '').split(/[\/,;|]/).map(normAnswer).filter(Boolean);
@@ -1021,28 +1022,35 @@ class CipherPuzzle extends PuzzleBase {
     return `<div class="lpm-inscription${letters > 16 ? ' is-long' : ''}">${words.join('')}</div>`;
   }
 
-  /** The codex: its glyphs over the letters they stand for, read through the wheel as it stands. */
-  _codexHTML() {
+  /** The codex: its glyphs over the letters they stand for, read through a wheel set to `wheel`. */
+  _codexHTML(wheel = this.wheel) {
     const entries = Object.entries(this.langData.map).filter(([, c]) => {
       const plain = shiftLetter(c, -this.shift);
       return !this.hidden.has(plain) && (!this.codex || this.codex.has(plain));
     });
     return `<div class="lpm-codex">${entries.map(([g, c]) => `<div class="lpm-codex-entry" data-g="${g}" data-c="${c}">`
-      + `<span class="lpm-codex-glyph">${g}</span><span class="lpm-codex-letter">${shiftLetter(c, -this.wheel)}</span></div>`).join('')}</div>`;
+      + `<span class="lpm-codex-glyph">${g}</span><span class="lpm-codex-letter">${shiftLetter(c, -wheel)}</span></div>`).join('')}</div>`;
   }
 
-  /** The wheel under the codex: turn it and every letter in the codex moves along. */
-  _wheelHTML(readonly = false) {
+  /** Watching: the setting is known to the GM, and to everyone where the inscription tells it. */
+  _wheelKnown() { return game.user.isGM || this.rules.wheel === 'told'; }
+
+  /** The wheel under the codex: turn it and every letter in the codex moves along. Watching, it only says how it stands. */
+  _wheelHTML() {
     if (!this.rules.wheel) return '';
-    const off = readonly ? 'disabled' : '';
-    const say = readonly ? `The scribe turned the wheel to <b>${this.shift}</b>.`
-      : this.rules.wheel === 'told' ? `The scribe turned the wheel to <b>${this.shift}</b> — turn yours to match.`
+    if (this._spectator) return `<div class="lpm-wheel">
+        <span class="lpm-wheel-label">Wheel</span>
+        ${this._wheelKnown() ? `<span class="lpm-wheel-val">${this.shift}</span>` : ''}
+        <span class="lpm-wheel-say">${this._wheelKnown() ? `The scribe turned the wheel to <b>${this.shift}</b>.`
+          : 'Nobody knows where the scribe set the wheel, so these letters are off by some steps.'}</span>
+      </div>`;
+    const say = this.rules.wheel === 'told' ? `The scribe turned the wheel to <b>${this.shift}</b> — turn yours to match.`
       : 'Nobody knows where the scribe set the wheel. Turn it until the words make sense.';
     return `<div class="lpm-wheel">
         <span class="lpm-wheel-label">Wheel</span>
-        <button type="button" class="lpm-wheel-btn" data-d="-1" ${off} aria-label="Turn back"><i class="fa-solid fa-rotate-left"></i></button>
-        <span class="lpm-wheel-val">${readonly ? this.shift : this.wheel}</span>
-        <button type="button" class="lpm-wheel-btn" data-d="1" ${off} aria-label="Turn on"><i class="fa-solid fa-rotate-right"></i></button>
+        <button type="button" class="lpm-wheel-btn" data-d="-1" aria-label="Turn back"><i class="fa-solid fa-rotate-left"></i></button>
+        <span class="lpm-wheel-val">${this.wheel}</span>
+        <button type="button" class="lpm-wheel-btn" data-d="1" aria-label="Turn on"><i class="fa-solid fa-rotate-right"></i></button>
         <span class="lpm-wheel-say">${say}</span>
       </div>`;
   }
@@ -1061,10 +1069,10 @@ class CipherPuzzle extends PuzzleBase {
       : this.rules.mark
         ? `<p class="lpm-cipher-note"><i class="fa-solid fa-circle-question"></i> The codex lacks ${missing === 1 ? 'the glyph' : `the ${missing} glyphs`} shown in silver — work ${missing === 1 ? 'it' : 'them'} out from the words.</p>`
         : `<p class="lpm-cipher-note"><i class="fa-solid fa-circle-question"></i> Some glyphs are not in the codex — work them out from the words.</p>`;
-    const codex = (readonly = false) => `<section class="lpm-cipher-panel">
+    const codex = () => `<section class="lpm-cipher-panel">
         <div class="lpm-cipher-label">Codex <span>${lang} → English</span></div>
-        ${this._codexHTML()}
-        ${this._wheelHTML(readonly)}
+        ${this._codexHTML(this._spectator && this._wheelKnown() ? this.shift : this.wheel)}
+        ${this._wheelHTML()}
         ${note}
       </section>`;
     const live = label => `<section class="lpm-cipher-panel">
@@ -1083,7 +1091,7 @@ class CipherPuzzle extends PuzzleBase {
           ${this._inscriptionHTML({ slots: gm, reveal: true })}
           ${gm && this.riddle ? `<p class="lpm-cipher-note">The riddle's answer: <b>${_esc(this.riddle.join(' / '))}</b></p>` : ''}
         </section>
-        ${codex(gm)}
+        ${codex()}
         ${live(this.shared ? 'The party is typing' : 'Players are typing')}
       </div>`;
     }
@@ -1301,8 +1309,13 @@ class CipherPuzzle extends PuzzleBase {
   }
 
   _applyRemote(data, peer) {
-    // One puzzle, one purse of checks: a teammate's wrong try spends one here too (their client calls the end).
-    if (data.event === 'attempt' && Number.isFinite(this.checksLeft) && this.checksLeft > 0) { this.checksLeft--; this._paintChecks(); }
+    // One puzzle, one purse of checks: a teammate's wrong try spends one here too. The last one gone ends it
+    // on every client by itself: with two wrong tries at once, neither player sees their own as the last.
+    if (data.event === 'attempt' && Number.isFinite(this.checksLeft)) {
+      this.checksLeft--;
+      this._paintChecks();
+      if (this.checksLeft <= 0) { Sfx.fail(); this._finish(false, 'The Cipher Holds', `It read <b>${_esc(this.answer)}</b>`); return; }
+    }
     if (data.event === 'decoded') this._toRiddle();
     if (data.event === 'win') {
       Sfx.solved();
@@ -1320,22 +1333,21 @@ const SIMON_COLORS = [
   // the module's two metals, crosswise: gold top-left and bottom-right, silver the other two
   { id: 0, hex: '#f0c75e', dark: '#140f05', border: '#6b5420', label: 'Algiz'  },  // gold
   { id: 1, hex: '#d5dbe4', dark: '#0e1013', border: '#50565f', label: 'Tiwaz'  },  // silver
-  { id: 2, hex: '#d5dbe4', dark: '#0e1013', border: '#50565f', label: 'Isa'    },  // silver
+  { id: 2, hex: '#d5dbe4', dark: '#0e1013', border: '#50565f', label: 'Ansuz'  },  // silver
   { id: 3, hex: '#f0c75e', dark: '#140f05', border: '#6b5420', label: 'Othala' },  // gold
 ];
 
 // Elder Futhark rune paths — coords in 0-1 space (wide, bold shapes)
 const RUNES = [
-  // Algiz (ᚨ) — protection: tall spine + two wide upward branches
+  // Algiz (ᛉ) — protection: a tall stave with two branches raised
   [ [0.50,0.08, 0.50,0.92],
-    [0.50,0.28, 0.18,0.58],
-    [0.50,0.28, 0.82,0.58] ],
-  // Tiwaz (ᛏ) — victory: upward spear (V at top) + crossbar
+    [0.50,0.54, 0.16,0.14],
+    [0.50,0.54, 0.84,0.14] ],
+  // Tiwaz (ᛏ) — victory: a spear, its point up
   [ [0.50,0.08, 0.50,0.92],
     [0.50,0.08, 0.18,0.42],
-    [0.50,0.08, 0.82,0.42],
-    [0.22,0.64, 0.78,0.64] ],
-  // Kenaz (ᚲ) — torch: spine + two right-pointing arms (like ᚲ)
+    [0.50,0.08, 0.82,0.42] ],
+  // Ansuz (ᚨ) — the word: a stave with two arms falling to the right
   [ [0.50,0.08, 0.50,0.92],
     [0.50,0.26, 0.82,0.50],
     [0.50,0.50, 0.82,0.74] ],
@@ -1459,8 +1471,8 @@ class SimonPuzzle extends PuzzleBase {
       this.phase = 'done';
       this._later(() => Sfx.simonWin(), 260);   // let the last rune tone ring first
       this._setStatus('<i class="fa-solid fa-wand-sparkles"></i> The runes respond!');
-      if (local) this._emit('win', { state: { step: this.step, phase: 'done' } });
-      this._later(() => this._finish(true, 'Sequence Recreated', 'The runes answer', { post: local }), 700);
+      if (local) { this._emit('win', { state: { step: this.step, phase: 'done' } }); this._postSuccess(); }
+      this._later(() => this._finish(true, 'Sequence Recreated', 'The runes answer'), 700);
     }
   }
 

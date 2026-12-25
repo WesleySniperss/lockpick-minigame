@@ -16,7 +16,7 @@
  *   meterHTML()               — right side of the footer
  *   hintHTML(), controlsHTML()
  *   syncState() / applySync(state)
- *   endScreen(success)        — { title, sub, icon(ctx, x, y, tone) }
+ *   endScreen(success)        — { title, sub, scene(ctx, x, y, R) }: the picture of what was done
  *   endDelay / renderEnding(ctx, t, success) — optional animation before the result screen
  */
 
@@ -119,7 +119,7 @@ export class MiniGameApp extends GameWindow {
   /** What must reach spectators at once, as a string; null: send every time. Otherwise a message goes out once a second. */
   syncKey() { return null; }
   applySync() {}
-  endScreen(success) { return { title: success ? 'Success' : 'Failure', sub: '', icon: null }; }
+  endScreen(success) { return { title: success ? 'Success' : 'Failure', sub: '', scene: null }; }
   renderEnding() {}
 
   // ── window ────────────────────────────────────────────────────────────
@@ -276,6 +276,12 @@ export class MiniGameApp extends GameWindow {
   teardown() {}
 
   async close(opts = {}) {
+    // Decided already, only the animation is left: it counts as it ended, not as walking away.
+    const state = this.game?.state;
+    if (!this._spectator && !this._dead && this._pendingOutcome === undefined && (state === 'won' || state === 'lost')) {
+      this._pendingOutcome = state === 'won';
+      this._emitSync(this._pendingOutcome);
+    }
     // Closed before the end: spectator windows close too instead of idling forever.
     if (this._broadcast && this._pendingOutcome === undefined && !this._dead) {
       game.socket.emit(CHANNEL, { action: 'gameSync', sessionId: this.sessionId, left: true });
